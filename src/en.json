@@ -290,6 +290,7 @@
   "Högerklick klistrar in (annars öppnas menyn)": "Right-click pastes (otherwise it opens the menu)",
   "Högst {0} tecken är möjliga utan dubbletter med de här valen.": "These options allow up to {0} characters without duplicates.",
   "I kö ({0})   {1}": "Queued ({0})   {1}",
+  "I testsviten": "In test suite",
   "ICO-filen använder ett färgdjup som inte stöds (bara 24 eller 32 bitar).": "The ICO uses an unsupported color depth (only 24 or 32 bits).",
   "IMPORTERA": "IMPORT",
   "Ikon": "Icon",

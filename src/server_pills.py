@@ -19,7 +19,7 @@ class ServerPills(ttk.Frame):
     ``on_toggle(collapsed)`` is called when the user folds or opens them.
     """
 
-    def __init__(self, parent, servers, excluded, on_change, *, title="Kör mot", collapsed=False, on_toggle=None):
+    def __init__(self, parent, servers, excluded, on_change, *, title=None, collapsed=False, on_toggle=None):
         super().__init__(parent, style="Page.TFrame")
         self.servers = servers
         self.excluded = excluded
@@ -39,7 +39,7 @@ class ServerPills(ttk.Frame):
         head = ttk.Frame(self, style="Page.TFrame")
         head.pack(fill="x")
         self.toggle_button = ttk.Button(
-            head, text=title, image=self.chevrons[collapsed], compound="left", style="PillHead.TButton",
+            head, text=tr("Kör mot") if title is None else title, image=self.chevrons[collapsed], compound="left", style="PillHead.TButton",
             command=self.toggle_collapsed,
         )
         self.toggle_button.pack(side="left")

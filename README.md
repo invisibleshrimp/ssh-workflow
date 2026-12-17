@@ -4,15 +4,23 @@ Run the same SSH checks across multiple servers, see which ones need attention, 
 
 **[Download SSHWorkflow.exe](https://github.com/invisibleshrimp/ssh-workflow/releases/latest/download/SSHWorkflow.exe)** · [Latest release](https://github.com/invisibleshrimp/ssh-workflow/releases/latest) · [English guide](guide/en.md) · [Swedish guide](guide/sv.md)
 
+[![Disk usage results for six demo servers, with two mismatches and the selected server’s output](docs/screenshots/results.png)](docs/screenshots/results.png)
+
 ## Why use SSH Workflow?
 
 Imagine checking disk space on ten servers every Monday. Save `df -h` in a workbook once, assign the servers, and review the target list before running it. Each server gets a result row. Double-click a row to investigate in a terminal, or export the whole run as CSV.
 
-![Illustrated results view with totals for passed checks, mismatches and errors, plus a filter for problems](guide/images/results-en.png)
-
 - **Repeat routine checks.** Group commands and notes into workbooks. Define what the output should contain to catch unexpected results even when a command exits successfully.
 - **Turn scripts into forms.** Build quick actions with text fields, dates, dropdowns, and generated passwords. Review the script and selected servers before running it.
 - **Work through jump servers.** Reuse an SSH sign-in across terminal tabs, checks, and file transfers. Download selected logs as a single ZIP, created locally.
+
+## Screenshots
+
+These screenshots show the Windows app with fictional servers and simulated command output. Select any image to enlarge it.
+
+| [![Daily health checks workbook with six selected servers and four commands](docs/screenshots/workbooks.png)](docs/screenshots/workbooks.png) | [![Terminal investigating disk usage and Nginx logs on web-02](docs/screenshots/terminal.png)](docs/screenshots/terminal.png) | [![Quick action form for searching service logs by date, severity and line count](docs/screenshots/actions.png)](docs/screenshots/actions.png) |
+| --- | --- | --- |
+| **Workbooks** · Choose servers and preview each check. | **Terminal** · Investigate why a disk is nearly full. | **Quick actions** · Search logs using a reusable form. |
 
 ## Get started
 

@@ -295,7 +295,7 @@ class App(
         self.host_marks.after_layout = self.host_fit.schedule
 
         self.book_list = self.tree(
-            sidebar, ("suite",), (tr("Fil"), "I testsviten"), height=5, multiple=True, row=3, sidebar_style="Books.Treeview",
+            sidebar, ("suite",), (tr("Fil"), tr("I testsviten")), height=5, multiple=True, row=3, sidebar_style="Books.Treeview",
         )
         # Suite membership is shown by the badge on each book icon and in its tooltip.
         self.book_list.configure(displaycolumns=())
@@ -1752,7 +1752,7 @@ class App(
             if category:
                 parts.append(category.upper())
             if self.books.get(book):
-                parts.append("I TESTSVITEN")
+                parts.append(tr("I testsviten").upper())
         text = " · ".join(parts)
         if self.eyebrow.cget("text") != text:
             self.eyebrow.configure(text=text)
