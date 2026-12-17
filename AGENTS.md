@@ -1,0 +1,6 @@
+# Git and publication
+
+- Treat the GitHub repository as public. Keep customer names, branding, server names and addresses, user identifiers, internal URLs, real configuration, workbooks, logs, screenshots, and exports out of commits. Never commit credentials, tokens, private keys, or other secrets. Use fictional names and reserved example addresses in tests and documentation.
+- When this workspace contains the separate `github-checkout/` repository, publish only from that sanitized checkout. Keep its source and tests in sync with completed app changes. Review and adapt changes individually. Keep the original local history and customer-specific files outside the published repository.
+- For each completed change, review the exact staged files and diff for sensitive material, run the relevant tests, then commit and push the verified changes to the configured GitHub branch. Verify the remote contains the commit. If a change contains local data, publish a sanitized equivalent after review.
+- Keep build output out of Git commits. GitHub Actions builds and publishes the Windows executable as a Release after each push to `main`. Release assets must come from the sanitized GitHub checkout. Upload only `SSHWorkflow.exe`.

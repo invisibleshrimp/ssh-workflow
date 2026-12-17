@@ -1,0 +1,33 @@
+# Build output (rebuilt with Bygg.ps1)
+dist/
+build/
+*.spec
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Local editor settings
+.vscode/
+
+# Test runs
+tests/.sandbox/
+
+
+# Local profiles, exports, keys and run output
+.env
+.env.*
+*.pem
+*.ppk
+*.key
+id_rsa*
+id_ed25519*
+known_hosts*
+settings.json
+quick_actions.json
+window.json
+terminal.json
+*.sshexport
+*.sshbook
+history/

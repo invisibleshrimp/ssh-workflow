@@ -1,0 +1,113 @@
+name: Windows release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+          architecture: x64
+      - name: Install build dependencies
+        run: python -m pip install PyInstaller==6.22.3 paramiko==5.1.0 pyte==0.8.2 pillow==13.0.0
+      - name: Build and verify SSHWorkflow.exe
+        run: |
+          ./Bygg.ps1
+          $contents = python -m PyInstaller.utils.cliutils.archive_viewer -l -r dist/SSHWorkflow.exe
+          if ($LASTEXITCODE -ne 0 -or -not ($contents | Select-String "'sftp_view'") -or
+              -not ($contents | Select-String "'en.json'")) {
+            throw 'The executable archive is missing the file transfer module or the English translations.'
+          }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-executable
+          path: dist/SSHWorkflow.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: windows-executable
+          path: release
+      - name: Publish the Windows release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="build-$GITHUB_RUN_NUMBER-${GITHUB_SHA:0:7}"
+          file=release/SSHWorkflow.exe
+          test -s "$file"
+          if release=$(gh release view "$tag" --json isDraft,assets,targetCommitish 2>/dev/null); then
+            jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha' <<< "$release" > /dev/null
+            if ! jq -e '.assets | any(.name == "SSHWorkflow.exe" and .state == "uploaded" and .size > 0)' <<< "$release" > /dev/null; then
+              gh release upload "$tag" "$file" --clobber
+            fi
+            if [[ $(jq -r .isDraft <<< "$release") == false ]]; then
+              exit 0
+            fi
+          else
+            gh release create "$tag" "$file" --draft --target "$GITHUB_SHA" \
+              --title "SSH Workflow · build $GITHUB_RUN_NUMBER" \
+              --notes "Windows x64. Built from commit $GITHUB_SHA."
+          fi
+          latest=false
+          if [[ $(gh api "repos/$GH_REPO/branches/main" --jq .commit.sha) == "$GITHUB_SHA" ]]; then
+            latest=true
+          fi
+          gh release edit "$tag" --draft=false --latest="$latest"
+      - name: Keep the three newest published Windows builds
+        shell: python3 {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import json
+          import os
+          import re
+          import subprocess
+
+          def is_build(release):
+              assets = release["assets"]
+              return (
+                  not release["draft"] and not release["prerelease"]
+                  and release["published_at"]
+                  and (release.get("author") or {}).get("login") == "github-actions[bot]"
+                  and re.fullmatch(r"build-[0-9]+-[0-9a-f]{7}", release["tag_name"])
+                  and release["tag_name"].endswith("-" + release["target_commitish"][:7])
+                  and len(assets) == 1 and assets[0]["name"] == "SSHWorkflow.exe"
+                  and assets[0]["state"] == "uploaded" and assets[0]["size"] > 0
+              )
+
+          base = f"repos/{os.environ['GITHUB_REPOSITORY']}/releases"
+          pages = json.loads(subprocess.check_output(
+              ["gh", "api", base + "?per_page=100", "--paginate", "--slurp"]
+          ))
+          builds = [r for page in pages for r in page if is_build(r)]
+          builds.sort(key=lambda r: (r["published_at"], r["id"]), reverse=True)
+          current = f"build-{os.environ['GITHUB_RUN_NUMBER']}-{os.environ['GITHUB_SHA'][:7]}"
+          if not any(r["tag_name"] == current for r in builds):
+              raise SystemExit("Current build is missing or incomplete. Skipping cleanup.")
+
+          # Delete release assets with the release, leaving Git tags intact.
+          for release in builds[3:]:
+              print("Removing", release["tag_name"], flush=True)
+              subprocess.run(["gh", "api", "--method", "DELETE",
+                              f"{base}/{int(release['id'])}", "--silent"], check=True)

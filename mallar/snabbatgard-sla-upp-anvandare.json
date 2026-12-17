@@ -1,0 +1,9 @@
+[
+  {
+    "title": "Slå upp användare",
+    "source": "id -- \"$username\"\n",
+    "parameters": "username = Användarnamn",
+    "targets": [],
+    "empty_is_no_match": false
+  }
+]
