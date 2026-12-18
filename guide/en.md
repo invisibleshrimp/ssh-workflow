@@ -76,6 +76,12 @@ Right-click the profile and choose **Duplicate…**. Enter a new profile name, r
 1. Press **Ctrl+K** from Checks or Results. Type a name or address. Each tab remembers its own search. Workbook search includes cells in the open book. **Esc** clears the search field.
 2. Press **Ctrl+Shift+P** for the command palette. Type **SFTP** and part of a profile name. Choose with the arrows and press Enter. Terminal and file entries connect immediately. Workbooks and actions open for review.
 
+### Favorites and recent items
+
+Right-click a server, workbook or quick action and choose **Add to favorites**. **Favorites** and **Recent** apply to the active tab. A server opens a terminal immediately. Workbooks and actions open for review.
+
+Searching keeps selected servers. Show hidden items to clear the search. **Deselect all** also clears hidden selections. Review any hidden servers included in the confirmation.
+
 ### Group and recognize items
 1. Choose **New folder** under Servers and name it. Drag profiles into the folder. Check inherited sign-in details after moving them.
 2. Right-click a workbook or quick action and choose **Category…**. Choose or type a name. Filter using the list below the tabs. Choose **All categories** to restore the full list.
@@ -237,6 +243,10 @@ Set **Classification** in the workbook or quick action editor. **Read** retrieve
 1. Select **Results**. The top shows distinct servers and the counts for passed checks, mismatches and errors. Two checks on one server count as two results but one server.
 2. Click a status to filter. Click again to restore all rows. **Only mismatches and errors** hides passed checks in the table and output.
 3. Click a row to jump to its output. Read the exit code and message. Click an output heading to collapse that section. Double-click a result row to open the server terminal.
+
+### Retry errors or deviations
+
+Choose **Retry errors** or **Retry deviations** after a run. Only the affected checks on each server are included. Review the targets and confirm again. Changes may be applied again. Quick actions use current form values. Retry is available for the latest run until you open a history entry or close the app.
 
 ### Revisit or share
 

@@ -13,6 +13,7 @@ from tkinter import filedialog, font, ttk
 
 from i18n import tr
 from palette import palette
+from favorites import FavoritesMixin
 from user_guide import UserGuide
 from run_review import Overview, RISKS, risk_name
 import dialogs
@@ -75,13 +76,16 @@ def book_name(book):
 
 class App(
     HostDialogsMixin, QuickActionsMixin, RunMixin, WorkbookTargetsMixin, TreeMovesMixin, BookPillsMixin,
-    HistoryMixin, ShortcutsMixin, TransferMixin,
+    HistoryMixin, ShortcutsMixin, TransferMixin, FavoritesMixin,
 ):
     def __init__(self, root, settings):
         self.root = root
         self.settings = settings
         self.window_file = settings.with_name("window.json")
         self.saved_window = window_state.load(self.window_file)
+        self.hidden_hosts = ()
+        self.load_shortcuts()
+        self.retry_items = []
         self.password_options = PasswordOptions.from_data(self.saved_window.get("password_generator"))
         self.preferred_language = "en" if self.saved_window.get("language") == "en" else "sv"
         self.ui_language = self.preferred_language
@@ -221,6 +225,7 @@ class App(
                 continue
             break
         self.restore_view_state()
+        self.track_usage = True
         self.query.trace_add("write", self.search_changed)
         root.bind("<Control-k>", self.focus_search)
         self.bind_shortcuts()
@@ -267,6 +272,7 @@ class App(
                 ("add", tr("Ny snabbåtgärd"), self.new_quick_action),
             )),
         })
+        self.build_shortcuts(sidebar)
         self.host_list = self.tree(
             sidebar, ("address", "state"), (tr("Profil"), tr("Adress"), "Status"), height=7, multiple=True,
             row=3, sidebar_style="Server.Treeview",
@@ -337,6 +343,7 @@ class App(
         if not hasattr(self, "sidebar_count"):
             return
         tab = self.sidebar_tab or "hosts"
+        self.update_hidden_selection(tab)
         if tab == "hosts":
             total = len(self.hosts)
             text = tr("1 server") if total == 1 else tr("{0} servrar", total)
@@ -680,8 +687,13 @@ class App(
         self.build_quick_workspace(workspace)
 
         self.results_tab.columnconfigure(0, weight=1)
-        self.results_tab.rowconfigure(2, weight=1)
+        self.results_tab.rowconfigure(3, weight=1)
         self.overview = Overview(self)
+        self.retry_bar = ttk.Frame(self.results_tab, style="Page.TFrame")
+        self.retry_buttons = {}
+        for kind in ("failed", "deviation"):
+            self.retry_buttons[kind] = ttk.Button(self.retry_bar, style="Compact.TButton",
+                                                  command=lambda k=kind: self.retry_failed(k))
         results_header = ttk.Frame(self.results_tab, style="Page.TFrame")
         results_header.grid(row=0, column=0, sticky="ew", pady=(0, px(8)))
         ttk.Label(results_header, text=tr("Resultat per server"), style="Heading.TLabel").pack(side="left")
@@ -704,7 +716,7 @@ class App(
         self.build_history_controls(results_header, summary)
         # The table and the output share the height; drag the line between them to change it.
         self.result_split = ttk.Panedwindow(self.results_tab, orient="vertical", style="Results.TPanedwindow")
-        self.result_split.grid(row=2, column=0, sticky="nsew")
+        self.result_split.grid(row=3, column=0, sticky="nsew")
         table_pane = ttk.Frame(self.result_split, style="Page.TFrame")
         output_pane = self.output_pane = ttk.Frame(self.result_split, style="Page.TFrame")
         table_pane.columnconfigure(0, weight=1)
@@ -1347,6 +1359,7 @@ class App(
             menu.add_separator()
             menu.add_command(label=tr("Redigera…"), command=row_action(self.edit_selected), icon="edit", shortcut="Ctrl+E")
             menu.add_command(label=tr("Lösenord…"), command=row_action(self.edit_password), icon="key")
+            self.favorite_command(menu, "hosts", iid)
             clone = lambda: self.edit_host(self.hosts[iid], clone=True)
         else:
             menu.add_command(label=tr("Ny server"), command=row_action(lambda: self.edit_host(None)), icon="add")
@@ -1359,6 +1372,7 @@ class App(
         menu.add_command(label=tr("Ta bort"), command=self.remove_selected, icon="remove", shortcut="Delete")
 
     def book_menu(self, menu, iid):
+        self.favorite_command(menu, "books", iid)
         row_action = lambda action: self.for_row(self.book_list, iid, action)
         menu.add_command(
             label=tr("Kör arbetsbok"), command=row_action(lambda: self.run("book")), icon="run", shortcut="Ctrl+R",
@@ -1423,11 +1437,14 @@ class App(
             return "break"
         return None
 
-    def selected_hosts(self):
+    def visible_hosts(self):
         return tuple(iid for iid in self.host_list.selection() if iid in self.hosts)
 
+    def selected_hosts(self):
+        return self.visible_hosts() + self.hidden_hosts
+
     def refresh_hosts(self):
-        selected = self.host_list.selection()
+        selected = self.host_list.selection() + self.hidden_hosts
         if not self.filtering_hosts:
             self.open_branches.update(
                 (iid, self.host_list.item(iid, "open")) for iid in self.host_rows
@@ -1475,6 +1492,7 @@ class App(
             if iid in self.hosts:
                 self.show_connection_state(iid)
             remaining.extend(reversed(children[iid]))
+        self.hidden_hosts = tuple(iid for iid in selected if iid in self.hosts and iid not in included)
         self.host_list.selection_set([iid for iid in selected if iid in included])
         self.host_marks.schedule()
         self.host_fit.schedule()
@@ -1575,6 +1593,10 @@ class App(
             for host, (user, password) in removed:
                 self.credentials.save(host, password, user=user)
             raise
+        for key in self.hosts.keys() - hosts.keys():
+            self.replace_shortcut("hosts", key)
+        for book in self.books.keys() - books.keys():
+            self.replace_shortcut("books", str(book))
         self.hosts, self.books, self.folders, self.folder_auth = hosts, books, folders, folder_auth
         self.assignments = assignments
         self.order = order
@@ -1696,6 +1718,7 @@ class App(
             if book:
                 self.checks = load_checks(book)
                 self.preview_book = book
+                self.used("books", str(book))
                 self.book_description_full = "\n".join(load_description(book))
         finally:
             self.book_description = " · ".join(self.book_description_full.splitlines())
@@ -1853,6 +1876,7 @@ class App(
 
     def open_file_transfer(self, iid):
         chain = route(self.effective_hosts, iid)
+        self.used("hosts", iid)
         for view in self.file_views:
             if view.chain == chain:
                 self.restore_file_view(view)
@@ -1998,11 +2022,12 @@ class App(
 
     def terminal(self, iid=None):
         if iid is None:
-            selected = self.selected_hosts()
+            selected = self.visible_hosts()
             if len(selected) != 1:
                 raise ValueError(tr("Välj en server för terminalen."))
             iid = selected[0]
         chain = route(self.effective_hosts, iid)
+        self.used("hosts", iid)
         self.terminal_number += 1
         pane = TerminalPane(
             self.tabs, self.ssh, self.terminal_closed, self.terminal_number, iid, self.terminal_prompt_lock,
@@ -2103,6 +2128,11 @@ class App(
                 self.write(self.output, self.clean_output(data))
             elif event == "check_run":
                 run, completed, total = data
+                if not run.ok and run.status != tr("Avbruten"):
+                    kind = "deviation" if run.status == tr("Avvikelse") else "failed"
+                    # A bound quick action may contain credentials. Read its form again on retry.
+                    self.retry_items.append((kind, run.book, run.check if run.book else None,
+                                             run.host_id, self.retry_routes[run.host_id]))
                 if run.book is not None:
                     key = (run.book, run.check)
                     self.recent_runs[key].append(run)
@@ -2129,6 +2159,7 @@ class App(
                 self.overview.render()
                 self.overview.start = None
                 self.remember_run(data)
+                self.update_retry_buttons()
             elif event == "prompt":
                 if not self.terminal_prompt_lock.acquire(blocking=False):
                     self.events.put((event, data))
@@ -2239,6 +2270,7 @@ class App(
             "password_generator": asdict(self.password_options),
             "open_branches": self.branch_state(),
             "selected_hosts": list(self.selected_hosts()),
+            "favorites": self.favorites, "recent_items": self.recent_items,
             "book": str(self.preview_book) if self.preview_book else None,
             "cell": self.commands.selected.number if self.commands.selected else None,
             "quick_action": self.quick_actions[quick].title if quick is not None and quick < len(

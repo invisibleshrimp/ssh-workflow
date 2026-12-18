@@ -205,6 +205,8 @@ class HistoryMixin:
         self.status.set(tr("Visar körningen {0}.", entry_label(entry)))
 
     def show_history_record(self, record):
+        self.retry_items.clear()
+        self.update_retry_buttons()
         self.run_list.delete(*self.run_list.get_children())
         for row in list(self.result_sections):
             if self.run_list.exists(row):

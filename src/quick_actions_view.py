@@ -158,6 +158,8 @@ class QuickActionsMixin:
                 self.show_quick_action()
             else:
                 self.update_quick_summary()
+            if index is not None:
+                self.used("quick_actions", self.quick_actions[index].title)
             self.show_quick_workspace(True)
             self.tabs.select(self.controls_tab)
 
@@ -347,6 +349,7 @@ class QuickActionsMixin:
 
     def quick_menu(self, menu, iid):
         index = int(iid)
+        self.favorite_command(menu, "quick_actions", self.quick_actions[index].title)
         menu.add_command(
             label=tr("Kör åtgärd"), command=self.run_quick_action, icon="run", shortcut="Ctrl+R",
             state="disabled" if self.busy else "normal",
@@ -370,6 +373,8 @@ class QuickActionsMixin:
         else:
             actions.append(action)
         save_actions(self.quick_actions_path, actions)
+        if preserve_values:
+            self.replace_shortcut("quick_actions", self.quick_actions[index].title, action.title)
         self.quick_actions = actions
         self.refresh_quick_actions(index, preserve_values=preserve_values and index == self.quick_index)
 
@@ -386,6 +391,7 @@ class QuickActionsMixin:
         if dialogs.askyesno(tr("Ta bort snabbåtgärd"), tr("Ta bort {0}?", action.title), parent=self.root):
             actions = self.quick_actions[:index] + self.quick_actions[index + 1:]
             save_actions(self.quick_actions_path, actions)
+            self.replace_shortcut("quick_actions", action.title)
             self.quick_actions = actions
             self.refresh_quick_actions(min(index, len(actions) - 1))
 
@@ -432,6 +438,18 @@ class QuickActionsMixin:
             fallback=fallback,
         )
 
+    def quick_inputs(self, action):
+        values = {
+            parameter.name: parameter.normalize(self.quick_fields[parameter.name].get())
+            for parameter in action.parameters
+        }
+        check = action.bind_values(action.check(), values)
+        fields = "\n".join(
+            f"{p.label}: {'••••••' if p.is_password else values[p.name]}" for p in action.parameters
+        )
+        secrets = tuple(values[p.name] for p in action.parameters if p.is_password and values[p.name])
+        return check, fields, secrets
+
     def run_quick_action(self):
         index = self.selected_quick_index()
         if self.busy or index is None:
@@ -439,11 +457,7 @@ class QuickActionsMixin:
         if index != self.quick_index:
             self.show_quick_action()
         action = self.quick_actions[index]
-        values = {
-            parameter.name: parameter.normalize(self.quick_fields[parameter.name].get())
-            for parameter in action.parameters
-        }
-        check = action.bind_values(action.check(), values)
+        check, filled, secrets = self.quick_inputs(action)
         matches, own = self.quick_candidates(action, check)
         if not own and not self.selected_hosts():
             raise ValueError(tr("Tilldela servrar till åtgärden eller markera dem i serverlistan."))
@@ -458,11 +472,7 @@ class QuickActionsMixin:
         if not matches:
             raise ValueError(tr("Åtgärden har inga matchande servrar. Kontrollera tilldelningen och värdregeln."))
         plan = [(None, check, host_id, route(self.effective_hosts, host_id)) for host_id in matches]
-        detail = ""
-        filled = "\n".join(
-            f"{parameter.label}: {'••••••' if parameter.is_password else values[parameter.name]}"
-            for parameter in action.parameters
-        )
+        detail = self.hidden_notice(plan)
         if filled:
             detail = f"{filled}\n\n{detail}"
         if left_out:
@@ -475,7 +485,7 @@ class QuickActionsMixin:
         ):
             self.start_run(plan, {}, action=action.title, empty_is_no_match=action.empty_is_no_match,
                            title=action.title,
-                           sensitive_values=tuple(values[p.name] for p in action.parameters if p.is_password and values[p.name]))
+                           sensitive_values=secrets, quick_action=action)
 
     def set_quick_category(self, index):
         action = self.quick_actions[index]

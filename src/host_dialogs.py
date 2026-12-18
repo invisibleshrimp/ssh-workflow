@@ -252,7 +252,7 @@ class HostDialogsMixin:
     def remove_hosts(self):
         if self.busy:
             raise ValueError(tr("Avsluta den pågående testkörningen innan du tar bort servrar."))
-        selected = set(self.selected_hosts())
+        selected = set(self.visible_hosts())
         if not selected:
             raise ValueError(tr("Välj minst en server."))
         hosts = {key: host for key, host in self.hosts.items() if key not in selected}
@@ -272,7 +272,7 @@ class HostDialogsMixin:
     def edit_password(self, host_id=None, *, parent=None, on_close=None):
         """Save, change or remove a server's SSH password; from the server dialog with ``parent``."""
         if host_id is None:
-            selection = self.selected_hosts()
+            selection = self.visible_hosts()
             if len(selection) != 1:
                 raise ValueError(tr("Välj en server för att hantera dess lösenord."))
             host_id = selection[0]

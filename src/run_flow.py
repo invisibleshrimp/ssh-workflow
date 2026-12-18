@@ -144,7 +144,7 @@ class RunMixin:
                 notice += tr("\n… och {0} till", len(invalid_lines) - 10)
         if not dialogs.askyesno(
             tr("Bekräfta SSH-körning"),
-            detail + notice, parent=self.root, plan=plan,
+            self.hidden_notice(plan) + detail + notice, parent=self.root, plan=plan,
             risks={str(book): self.book_risks.get(str(book), "") for book, _, _, _ in plan},
         ):
             return
@@ -153,8 +153,85 @@ class RunMixin:
         skipped.extend(tr("{0} Hoppades över på grund av ogiltig väg via hoppserver.", line) for line in invalid_lines)
         self.start_run(plan, rules, unmatched=unmatched, title=title, skipped=skipped)
 
+    def hidden_notice(self, plan):
+        hidden = set(self.hidden_hosts).intersection(row[2] for row in plan)
+        if not hidden:
+            return ""
+        return tr("Dolda av serversökningen men ingår i körningen ({0})", len(hidden)) + "\n" + "\n".join(sorted(hidden)) + "\n\n"
+
+    def update_retry_buttons(self):
+        if self.retry_items:
+            self.retry_bar.grid(row=2, column=0, sticky="ew", pady=(0, px(6)))
+        else:
+            self.retry_bar.grid_remove()
+        for kind, button in self.retry_buttons.items():
+            count = sum(item[0] == kind for item in self.retry_items)
+            if count:
+                button.configure(text=tr("Kör om fel ({0})", count) if kind == "failed"
+                                 else tr("Kör om avvikelser ({0})", count))
+                button.pack(side="left", padx=px(4))
+            else:
+                button.pack_forget()
+
+    def retry_failed(self, kind):
+        if self.busy:
+            return
+        items = [item for item in self.retry_items if item[0] == kind]
+        if not items:
+            return
+        changed = tr("Kontrollen eller serverprofilen har ändrats. Starta en ny körning.")
+        plan, risks, labels, loaded = [], {}, [], {}
+        if self.retry_action is None and self.retry_settings != self.workbook_run_settings():
+            raise ValueError(changed)
+        action = self.retry_action
+        options = {}
+        if action is not None:
+            index = self.selected_quick_index()
+            if index is None or index != self.quick_index or self.quick_actions[index] != action:
+                raise ValueError(tr("Öppna samma snabbåtgärd och fyll i fälten före omkörning."))
+            bound, fields, secrets = self.quick_inputs(action)
+            risks[action.title] = action.risk
+            labels.append(fields)
+            options = dict(action=action.title, empty_is_no_match=action.empty_is_no_match,
+                           sensitive_values=secrets, quick_action=action)
+        for _, book, check, host, chain in items:
+            if host not in self.effective_hosts or route(self.effective_hosts, host) != chain:
+                raise ValueError(changed)
+            if book is None:
+                check = bound
+                if not check.matches(host):
+                    raise ValueError(changed)
+                label = action.title
+            else:
+                if book not in loaded:
+                    loaded[book] = load_checks(book)
+                if book not in self.books or check not in loaded[book]:
+                    raise ValueError(changed)
+                risks[str(book)] = self.book_risks.get(str(book), "")
+                label = book_label(book) + self.cell_label(book, check)
+            labels.append(f"{host} · {label}")
+            plan.append((book, check, host, chain))
+        warning = tr("Redan utförda ändringar kan upprepas. Kontrollera målen före omkörning.")
+        if dialogs.askyesno(tr("Bekräfta omkörning"), warning + "\n\n" + self.hidden_notice(plan) + "\n".join(labels),
+                            parent=self.root, plan=plan, risks=risks):
+            self.start_run(plan, self.run_rules, title=self.run_title, **options)
+
+    def workbook_run_settings(self):
+        return self.assignments.dump(), self.expectations.dump(), dict(self.book_risks)
+
     def start_run(self, plan, rules, *, unmatched=(), action="", empty_is_no_match=False, title="", skipped=(),
-                  sensitive_values=()):
+                  sensitive_values=(), quick_action=None):
+        self.retry_items = []
+        self.retry_action = quick_action
+        self.retry_settings = None if quick_action else self.workbook_run_settings()
+        self.retry_routes = {host: chain for _, _, host, chain in plan}
+        self.update_retry_buttons()
+        if quick_action:
+            self.used("quick_actions", quick_action.title)
+        for book in dict.fromkeys(row[0] for row in plan if row[0]):
+            self.used("books", str(book))
+        for host in self.retry_routes:
+            self.used("hosts", host)
         self.run_rules = rules
         self.run_title = title or action
         self.run_started = datetime.now()

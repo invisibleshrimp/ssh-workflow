@@ -76,6 +76,12 @@ Högerklicka på profilen och välj **Duplicera…**. Ange nytt profilnamn, kont
 1. Tryck **Ctrl+K** från Kontroller eller Resultat. Skriv ett namn eller en adress. Varje flik behåller sin egen sökning. I arbetsböcker söker du även i den öppna bokens celler. **Esc** rensar sökfältet.
 2. Tryck **Ctrl+Skift+P** för kommandopaletten. Skriv exempelvis **SFTP** och en del av profilnamnet. Välj med pilarna och tryck Enter. En terminal eller filvy ansluter direkt. En arbetsbok eller åtgärd öppnas för granskning.
 
+### Favoriter och senast använda
+
+Högerklicka på en server, arbetsbok eller snabbåtgärd och välj **Lägg till i favoriter**. **Favoriter** och **Senaste** gäller den aktiva fliken. En server öppnar en terminal direkt. Böcker och åtgärder öppnas för granskning.
+
+Servermarkeringar finns kvar när du söker. **Visa dolda** rensar sökningen. **Avmarkera alla** tar även bort dolda markeringar. Kontrollera vilka dolda servrar som ingår när du bekräftar körningen.
+
 ### Gruppera och känna igen objekt
 1. Välj **Ny mapp** under Servrar och ge den ett namn. Dra profiler till mappen. Kontrollera ärvda inloggningsuppgifter efter en flytt.
 2. Högerklicka på en arbetsbok eller snabbåtgärd och välj **Kategori…**. Välj eller skriv ett namn. Använd listan under flikarna för att filtrera. Välj **Alla kategorier** för att återställa listan.
@@ -237,6 +243,10 @@ Välj **Klassificering** i redigeraren för en arbetsbok eller snabbåtgärd. **
 1. Välj **Resultat**. Överst visas unika servrar och antal godkända kontroller, avvikelser och fel. Två kontroller på samma server räknas som två resultat men en server.
 2. Klicka på en status för att filtrera. Klicka igen för alla rader. **Bara avvikelser och fel** döljer godkända kontroller i tabellen och utskriften.
 3. Klicka på en rad för att hoppa till rätt utskrift. Läs slutkod och feltext. Klicka på en utskriftsrubrik för att fälla ihop avsnittet. Dubbelklicka på en resultatrad för att öppna serverns terminal.
+
+### Kör om fel eller avvikelser
+
+Välj **Kör om fel** eller **Kör om avvikelser** efter en körning. Bara de berörda kontrollerna på respektive server ingår. Granska målen och bekräfta igen. Ändringar kan upprepas. Snabbåtgärder använder formulärets aktuella värden. Omkörning gäller den senaste körningen tills du öppnar historiken eller stänger appen.
 
 ### Gå tillbaka och dela
 
