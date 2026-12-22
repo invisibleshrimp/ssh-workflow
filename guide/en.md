@@ -208,6 +208,8 @@ Right-click an action and choose **Export…**. Use the **Import quick actions**
 3. Choose **Date** or **Date and time**. Click **Pick date**, double-click the field or press **Alt+↓**. Set a time such as `14:30:00` if needed and pick a day. A date alone in a date and time field defaults to midnight.
 4. **Dropdown** allows one choice. **Multiple choice** allows several. Separate options with commas, for example `blue,green`. Multiple selections reach the script as a comma-separated list. A **Checkbox** returns `1` or `0`.
 
+**Automatic** fields also show a calendar when the name or label indicates a date, such as **Deactivation date** or **End date**. Choose **Text** to hide the calendar.
+
 ### Manual mode
 
 Choose **Manual** to edit one field per line. Examples include `color:dropdown(blue,green) = Color` and `notes:textarea? = Comment`. A question mark makes a field optional. Choose **Visual** to return. Select a row and use the arrows to reorder.

@@ -208,6 +208,8 @@ Högerklicka på en åtgärd och välj **Exportera…**. Använd filikonen **Imp
 3. Välj **Datum** eller **Datum och tid**. Klicka på **Välj datum**, dubbelklicka i fältet eller tryck **Alt+↓**. Ange eventuell tid som `14:30:00` och välj en dag. Enbart datum i ett datum- och tidsfält får tiden midnatt.
 4. **Rullista** ger ett val. **Flerval** ger flera. Ange alternativen med kommatecken, exempelvis `blue,green`. Skriptet får en kommaseparerad lista vid flerval. En **Kryssruta** ger `1` eller `0`.
 
+Fält av typen **Automatisk** får också en kalender när namnet eller etiketten anger datum, till exempel **Datum för avaktivering** eller **Slutdatum**. Välj **Text** om du vill dölja kalendern.
+
 ### Manuellt läge
 
 Välj **Manuellt** för att redigera en rad per fält. Exempel är `color:dropdown(blue,green) = Färg` och `notes:textarea? = Kommentar`. Frågetecken gör fältet valfritt. Återgå med **Visuellt**. Markera en rad och använd pilarna för ordningen.

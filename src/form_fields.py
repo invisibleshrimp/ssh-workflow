@@ -134,9 +134,10 @@ def input_field(parent, row, parameter, field, password_buttons=None):
         entry = ttk.Entry(parent, textvariable=field, width=34, show="•" if parameter.is_password else "")
         if parameter.is_password and password_buttons:
             password_buttons(row, field, entry)
-        if kind in ("date", "datetime"):
+        calendar_kind = parameter.calendar_kind
+        if calendar_kind:
             def open_calendar(_event=None):
-                pick_date(parent, field, kind == "datetime")
+                pick_date(parent, field, calendar_kind == "datetime")
                 return "break"
 
             entry.bind("<Double-Button-1>", open_calendar)

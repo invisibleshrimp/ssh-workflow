@@ -4,6 +4,7 @@ from tkinter import ttk
 
 from fixture import FakeNetwork, Results, make_sandbox, pump, start_app, wait_idle
 import dialogs
+from quick_actions import QuickParameter
 from workbook_editor import WorkbookEditor
 
 
@@ -20,14 +21,25 @@ def button(parent, text):
 
 results = Results("calendar")
 settings = make_sandbox("calendar", quick_actions=[{
-    "title": "Example", "source": "true", "parameters": "day:date = Day\nwhen:datetime = Time"}])
+    "title": "Example", "source": "true",
+    "parameters": "day:date = Day\nwhen:datetime = Time\nend = Datum för avaktivering"}])
 root, app = start_app(settings, visible=True, geometry="910x650+20+20")
 host = list(app.hosts)[-1]
 network = FakeNetwork(app.ssh, outputs={host: (b"example", 1)})
 app.show_sidebar_tab("quick_actions")
 app.refresh_quick_actions(0)
 pump(root)
-day, timed = [b for b in widgets(app.quick_form, ttk.Button) if b.cget("text") == "Välj datum"]
+day, timed, automatic = [b for b in widgets(app.quick_form, ttk.Button) if b.cget("text") == "Välj datum"]
+automatic.invoke()
+button(root.grab_current(), "14").invoke()
+results.check("automatic deactivation date", app.quick_fields["end"].get().endswith("-14"))
+results.check("automatic compound date", QuickParameter("end", "Slutdatum").calendar_kind == "date")
+results.check("automatic English date", QuickParameter("endDate", "End").calendar_kind == "date")
+results.check("automatic timestamp", QuickParameter("start", "Datum och tid").calendar_kind == "datetime")
+results.check("text override", not QuickParameter("date", "Datum", "text").calendar_kind)
+results.check("password takes priority", not QuickParameter("password", "Datum").calendar_kind)
+results.check("unrelated field", not QuickParameter("update", "Update").calendar_kind)
+results.check("manual values unchanged", QuickParameter("end", "Datum").normalize("never") == "never")
 results.check("calendar fits narrow form", day.winfo_x() + day.winfo_width() <= app.quick_canvas.winfo_width())
 app.quick_fields["day"].set("2024-01-31")
 day.invoke()

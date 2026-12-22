@@ -220,9 +220,10 @@ class QuickActionsMixin:
             name, label = parameter.name, parameter.label
             if not parameter.required:
                 label += tr(" (valfritt)")
-            if parameter.kind == "date":
+            calendar_kind = parameter.calendar_kind
+            if calendar_kind == "date":
                 label += tr(" (ÅÅÅÅ-MM-DD)")
-            elif parameter.is_datetime:
+            elif calendar_kind == "datetime":
                 label += tr(" (ÅÅÅÅ-MM-DD TT:MM:SS)")
             ttk.Label(self.quick_form, text=label, style="PageField.TLabel").grid(row=2 * row, column=0, sticky="w")
             field = self.quick_fields[name] = tk.StringVar(value=previous.get(name, ""))

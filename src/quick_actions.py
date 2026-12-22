@@ -33,6 +33,21 @@ class QuickParameter:
         return self.kind == "datetime"
 
     @property
+    def calendar_kind(self):
+        """Offer a picker on automatic fields without changing their saved type or validation."""
+        if self.kind:
+            return self.kind if self.kind in ("date", "datetime") else ""
+        if self.is_password:
+            return ""
+        words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", f"{self.name} {self.label}").casefold()
+        parts = re.findall(r"[^\W_]+", words)
+        if "datetime" in parts or re.search(r"\b(?:datum och tid|date (?:and )?time)\b", " ".join(parts)):
+            return "datetime"
+        if "date" in parts or any(part.endswith("datum") for part in parts):
+            return "date"
+        return ""
+
+    @property
     def is_password(self):
         if self.kind:
             return self.kind == "password"
