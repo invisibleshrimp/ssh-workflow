@@ -1,12 +1,13 @@
-"""Shared input widgets for the quick action editor preview and execution."""
+"""Shared calendar and input widgets for workbooks and quick actions."""
 import calendar
 import tkinter as tk
 from datetime import datetime
 from tkinter import ttk
 
 from i18n import tr
+from icons import icon_set
 from ui_actions import MenuCombobox
-from theme import MONO, TEXT, WELL, center_window, native_window, px
+from theme import ACCENT_TEXT, MONO, TEXT, WELL, center_window, native_window, px
 
 
 def modal(parent, title, size):
@@ -28,7 +29,7 @@ def modal(parent, title, size):
 
 
 def pick_date(parent, field, timed):
-    window = modal(parent, tr("Välj datum"), (410, 395))
+    window = modal(parent, tr("Välj datum"), (420, 425))
     page = ttk.Frame(window, padding=px(16))
     page.pack(fill="both", expand=True)
     try:
@@ -36,6 +37,7 @@ def pick_date(parent, field, timed):
     except ValueError:
         initial = datetime.now().replace(hour=0, minute=0, second=0)
     current = initial.replace(day=1)
+    months = tr("Januari Februari Mars April Maj Juni Juli Augusti September Oktober November December").split()
     title = tk.StringVar()
     clock = tk.StringVar(value=initial.strftime("%H:%M:%S"))
     error = tk.StringVar()
@@ -57,7 +59,7 @@ def pick_date(parent, field, timed):
         if not 1 <= current.year + year <= 9999:
             return
         current = current.replace(year=current.year + year, month=month + 1)
-        title.set(current.strftime("%Y-%m"))
+        title.set(f"{months[current.month - 1]} {current.year}")
         for widget in days.winfo_children():
             widget.destroy()
         for col, label in enumerate(tr("Må Ti On To Fr Lö Sö").split()):
@@ -76,6 +78,18 @@ def pick_date(parent, field, timed):
     for step, text in [(-1, "‹"), (1, "›")]:
         ttk.Button(bar, text=text, width=3, command=lambda s=step: draw(s)).pack(side="left" if step < 0 else "right")
     ttk.Label(bar, textvariable=title, style="DialogTitle.TLabel").pack()
+
+    def today():
+        nonlocal current
+        now = datetime.now()
+        current = now.replace(day=1)
+        draw(0)
+        choose(now.day)
+
+    footer = ttk.Frame(page)
+    footer.pack(side="bottom", fill="x", pady=(px(6), 0))
+    ttk.Button(footer, text=tr("Idag"), style="Compact.TButton", command=today).pack(side="left")
+    ttk.Button(footer, text=tr("Avbryt"), style="Compact.TButton", command=window.destroy).pack(side="right")
     if timed:
         line = ttk.Frame(page)
         line.pack(side="bottom", fill="x")
@@ -85,6 +99,7 @@ def pick_date(parent, field, timed):
     days = ttk.Frame(page)
     days.pack(fill="x", pady=px(6))
     draw(0)
+    window.focus_set()
 
 
 def input_field(parent, row, parameter, field, password_buttons=None):
@@ -120,9 +135,15 @@ def input_field(parent, row, parameter, field, password_buttons=None):
         if parameter.is_password and password_buttons:
             password_buttons(row, field, entry)
         if kind in ("date", "datetime"):
-            ttk.Button(parent, text=tr("Välj datum"), style="Compact.TButton",
-                       command=lambda: pick_date(parent, field, kind == "datetime")).grid(
-                row=row, column=1, padx=px(5), pady=(px(4), px(12)))
+            def open_calendar(_event=None):
+                pick_date(parent, field, kind == "datetime")
+                return "break"
+
+            entry.bind("<Double-Button-1>", open_calendar)
+            entry.bind("<Alt-Down>", open_calendar)
+            ttk.Button(parent, text=tr("Välj datum"), style="Compact.TButton", command=open_calendar,
+                       image=icon_set(parent._root()).get("calendar", ACCENT_TEXT, pad=(0, px(5))),
+                       compound="left").grid(row=row, column=1, padx=px(5), pady=(px(4), px(12)))
     entry.grid(row=row, column=0, sticky="ew", pady=(px(4), px(12)))
     return entry
 

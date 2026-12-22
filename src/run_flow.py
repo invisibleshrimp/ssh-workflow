@@ -13,6 +13,7 @@ import paramiko
 
 from i18n import tr
 import dialogs
+import workbook_dates
 from assignments import resolve as resolve_targets
 from credentials import target_name
 from expectations import evaluate as evaluate_rules
@@ -142,6 +143,10 @@ class RunMixin:
             notice += tr("\n\nHoppas över (ogiltig väg via hoppserver):\n") + "\n".join(invalid_lines[:10])
             if len(invalid_lines) > 10:
                 notice += tr("\n… och {0} till", len(invalid_lines) - 10)
+        dates = workbook_dates.ask_dates(self.root, plan)
+        if dates is None:
+            return
+        detail = workbook_dates.summary(dates) + detail
         if not dialogs.askyesno(
             tr("Bekräfta SSH-körning"),
             self.hidden_notice(plan) + detail + notice, parent=self.root, plan=plan,
@@ -151,7 +156,7 @@ class RunMixin:
         skipped = [tr("{0}{1} · hoppades över, cellen stöds inte: {2}", book_label(book), self.cell_label(book, check), check.unsupported)
                    for book, check in unsupported]
         skipped.extend(tr("{0} Hoppades över på grund av ogiltig väg via hoppserver.", line) for line in invalid_lines)
-        self.start_run(plan, rules, unmatched=unmatched, title=title, skipped=skipped)
+        self.start_run(plan, rules, unmatched=unmatched, title=title, skipped=skipped, dates=dates)
 
     def hidden_notice(self, plan):
         hidden = set(self.hidden_hosts).intersection(row[2] for row in plan)
@@ -211,6 +216,11 @@ class RunMixin:
                 label = book_label(book) + self.cell_label(book, check)
             labels.append(f"{host} · {label}")
             plan.append((book, check, host, chain))
+        if self.run_dates:
+            dates = {(book, m[0]): self.run_dates[book, m[0]] for book, check, _, _ in plan
+                     for m in workbook_dates.TOKEN.finditer(check.source)}
+            labels.insert(0, workbook_dates.summary(dates))
+            options["dates"] = dates
         warning = tr("Redan utförda ändringar kan upprepas. Kontrollera målen före omkörning.")
         if dialogs.askyesno(tr("Bekräfta omkörning"), warning + "\n\n" + self.hidden_notice(plan) + "\n".join(labels),
                             parent=self.root, plan=plan, risks=risks):
@@ -220,7 +230,8 @@ class RunMixin:
         return self.assignments.dump(), self.expectations.dump(), dict(self.book_risks)
 
     def start_run(self, plan, rules, *, unmatched=(), action="", empty_is_no_match=False, title="", skipped=(),
-                  sensitive_values=(), quick_action=None):
+                  sensitive_values=(), quick_action=None, dates=None):
+        self.run_dates = dates or {}
         self.retry_items = []
         self.retry_action = quick_action
         self.retry_settings = None if quick_action else self.workbook_run_settings()
@@ -338,7 +349,7 @@ class RunMixin:
                 self.events.put(("run_start", (f"\n{label}\n", f"{host_id} · {activity}")))
                 started = perf_counter()
                 try:
-                    result = self.ssh.run(chain, check, prompt)
+                    result = self.ssh.run(chain, workbook_dates.bind_dates(book, check, self.run_dates), prompt)
                     ok = result.returncode == 0
                     status = tr("Godkänd") if ok else tr("Slutkod {0}", result.returncode)
                     output = f"{result.stdout}{result.stderr}"

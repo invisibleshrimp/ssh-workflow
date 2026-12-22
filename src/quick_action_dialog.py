@@ -264,6 +264,7 @@ class FieldEditor(ttk.Frame):
         fields = self.values()
         window = modal(self, tr("Förhandsgranska"), (525, 460))
         body = scroll_area(window)
+        body.columnconfigure(0, weight=1)
         body.variables = []
         if not fields:
             ttk.Label(body, text=tr("Inga fält"), style="PageField.TLabel").grid(padx=px(18), pady=px(18))

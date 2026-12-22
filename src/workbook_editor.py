@@ -13,6 +13,7 @@ from i18n import tr
 import dialogs
 from item_icons import IconField
 from ssh_core import parse_checks
+from workbook_dates import insert_date
 from theme import ALTERNATE, MONO, SELECTED, SELECT_TEXT, SURFACE, TEXT, WELL, center_window, native_window, px
 from ui_actions import MenuCombobox, bind_row_menu
 
@@ -158,6 +159,9 @@ class WorkbookEditor:
         ttk.Label(options, text=tr("Celltyp"), style="Field.TLabel").pack(side="left", padx=(0, 8))
         self.type_picker = MenuCombobox(options, state="readonly", width=22)
         self.type_picker.pack(side="left")
+        self.insert_date = ttk.Button(options, text=tr("Infoga datum"), style="Compact.TButton",
+                                      command=lambda: insert_date(self))
+        self.insert_date.pack(side="right")
         well = ttk.Frame(right, style="DialogWell.TFrame", padding=3)
         well.grid(row=1, column=0, sticky="nsew")
         self.text = tk.Text(
@@ -247,6 +251,7 @@ class WorkbookEditor:
             self.type_picker.set(self.shown_type)
         self.up.configure(state="normal" if index is not None and index > 0 else "disabled")
         self.down.configure(state="normal" if index is not None and index < len(self.cells) - 1 else "disabled")
+        self.insert_date.configure(state="normal" if index is not None else "disabled")
         self.remove.configure(state="normal" if index is not None else "disabled")
 
     def render_cells(self, index):

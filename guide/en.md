@@ -152,6 +152,12 @@ Right-click the server and choose **Open in WinSCP**. Choose `WinSCP.exe` the fi
 
 > **Run workbook** runs all executable cells matching the targets. Read the entire workbook first. Do not rely on shell variables carrying over between cells.
 
+### Choose a date in a cell
+
+Place the cursor in a command cell and click **Insert date**. Enter a field name and choose **Ask at run time** to pick a day before each run. For example, `echo "{{ssh:date:Start}}"` prints the selected date. The same field in multiple cells of one workbook is filled in once. **Date and time** includes the time. Quote the value in your script.
+
+For a fixed date, click **Pick date**, select a day and choose **Insert fixed date**. Retrying errors or deviations reuses the original date.
+
 ## Choose target servers
 
 ![Server list · Workbook · Cell · Run on · Assign servers… · Run on 1 server](images/targets-en.png)
@@ -199,7 +205,7 @@ Right-click an action and choose **Export…**. Use the **Import quick actions**
 ### Choose a control
 1. Open **Edit… → Add**. Variable names accept A–Z, a–z, digits and underscores. Start with a letter or underscore. Use a unique name for every field.
 2. Choose **Text** for one line, **Multiline text** for several lines, **Email** for address validation or **Number** for a number. Use a decimal point. **Password** masks its content.
-3. Choose **Date** or **Date and time**. Open the calendar, set a time such as `14:30:00` if needed and pick a day. A date alone in a date and time field defaults to midnight.
+3. Choose **Date** or **Date and time**. Click **Pick date**, double-click the field or press **Alt+↓**. Set a time such as `14:30:00` if needed and pick a day. A date alone in a date and time field defaults to midnight.
 4. **Dropdown** allows one choice. **Multiple choice** allows several. Separate options with commas, for example `blue,green`. Multiple selections reach the script as a comma-separated list. A **Checkbox** returns `1` or `0`.
 
 ### Manual mode

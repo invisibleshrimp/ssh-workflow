@@ -152,6 +152,12 @@ Högerklicka på servern och välj **Öppna i WinSCP**. Välj `WinSCP.exe` förs
 
 > **Kör arbetsbok** kör alla körbara celler som matchar målen. Läs hela boken innan du kör den. Utgå inte från att skalvariabler lever kvar mellan cellerna.
 
+### Välj datum i en cell
+
+Placera markören i en kommandocell och klicka på **Infoga datum**. Ange ett fältnamn och välj **Fråga vid körning** för att välja dag inför varje körning. Exempelvis skriver `echo "{{ssh:date:Start}}"` ut valt datum. Samma fält i flera celler i en arbetsbok fylls i en gång. **Datum och tid** tar även med klockslaget. Använd citattecken runt värdet i skriptet.
+
+För ett permanent datum väljer du **Välj datum**, klickar på en dag och väljer **Infoga fast datum**. Omkörning av fel eller avvikelser använder samma datum som den ursprungliga körningen.
+
 ## Välj rätt servrar
 
 ![Serverlistan · Arbetsbok · Cell · Kör mot · Tilldela servrar… · Kör på 1 server](images/targets-sv.png)
@@ -199,7 +205,7 @@ Högerklicka på en åtgärd och välj **Exportera…**. Använd filikonen **Imp
 ### Välj rätt kontroll
 1. Öppna **Redigera… → Lägg till**. Variabelnamn får innehålla bokstäverna A–Z och a–z, siffror och understreck. Börja med bokstav eller understreck. Ge varje fält ett unikt namn.
 2. Välj **Text** för en rad, **Flerradig text** för flera rader, **E-post** för adresskontroll eller **Nummer** för ett tal. Använd punkt för decimaler. **Lösenord** maskerar innehållet.
-3. Välj **Datum** eller **Datum och tid**. Öppna kalendern, ange eventuell tid som `14:30:00` och välj en dag. Enbart datum i ett datum- och tidsfält får tiden midnatt.
+3. Välj **Datum** eller **Datum och tid**. Klicka på **Välj datum**, dubbelklicka i fältet eller tryck **Alt+↓**. Ange eventuell tid som `14:30:00` och välj en dag. Enbart datum i ett datum- och tidsfält får tiden midnatt.
 4. **Rullista** ger ett val. **Flerval** ger flera. Ange alternativen med kommatecken, exempelvis `blue,green`. Skriptet får en kommaseparerad lista vid flerval. En **Kryssruta** ger `1` eller `0`.
 
 ### Manuellt läge

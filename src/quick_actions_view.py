@@ -91,7 +91,8 @@ class QuickActionsMixin:
         body = scroll_area(self.quick_panel)
         self.quick_canvas = body.master
         self.quick_form = ttk.Frame(body, style="Page.TFrame")
-        self.quick_form.pack(anchor="nw", padx=px(2), pady=px(8))
+        self.quick_form.columnconfigure(0, weight=1)
+        self.quick_form.pack(fill="x", padx=px(2), pady=px(8))
         # Read-only view of the script, so it is clear what runs on the servers.
         self.quick_code = ttk.Frame(body, style="Well.TFrame", padding=px(2))
         bar = ttk.Frame(self.quick_code, style="CardCode.TFrame")
@@ -214,7 +215,7 @@ class QuickActionsMixin:
         if not self.quick_assign.winfo_manager():
             self.quick_assign.pack(side="left", padx=(px(8), 0))
         if not self.quick_form.winfo_manager():
-            self.quick_form.pack(anchor="nw", padx=px(2), pady=px(8))
+            self.quick_form.pack(fill="x", padx=px(2), pady=px(8))
         for row, parameter in enumerate(action.parameters):
             name, label = parameter.name, parameter.label
             if not parameter.required:
